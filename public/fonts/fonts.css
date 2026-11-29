@@ -33,15 +33,28 @@
   font-display: swap;
 }
 
-/* Luo 落文 — OFL-licensed, for typography lab and optional body text.
-   Source: https://github.com/tw93/Luo */
+/* Luo 落文 — OFL-licensed, now the site's CJK body font.
+   Source: https://github.com/tw93/Luo
+   luo-subset.woff2 (280KB) covers every character used on the site plus the
+   typography lab's 千字文 specimen. The full 2.4MB font stays in the repo for
+   the lab's "full font" option and for future content that adds new glyphs. */
 @font-face {
   font-family: "Luo";
-  src: url("./luo-regular.woff2") format("woff2");
+  src: url("./luo-subset.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF;
+}
+
+/* Full Luo for the typography lab specimen only — not loaded by normal pages. */
+@font-face {
+  font-family: "Luo Full";
+  src: url("./luo-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+4E00-9FFF, U+3400-4DBF;
 }
 
 /* Caveat — Google Fonts OFL handwriting, used for decorative script. */

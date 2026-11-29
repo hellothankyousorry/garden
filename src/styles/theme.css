@@ -23,19 +23,18 @@
   --color-rose: var(--rose);
   --color-chartreuse: var(--chartreuse);
   --color-neon: var(--neon);
-  /* Body copy leans humanist, but every label and heading is the editorial
-     serif — the garden should never look like a dashboard. */
+  /* Luo 落文 is the chosen CJK voice: every Chinese glyph on the site renders
+     in its upright, jointed hand. English display stays independent (Playfair
+     / Palatino / Caveat) so the two scripts can be mixed freely. */
   --font-app:
-    "Palatino Linotype", "Book Antiqua", "Noto Serif CJK SC", "Songti SC",
-    "Microsoft YaHei", Georgia, serif;
-  --font-display: "Playfair Display", Georgia, serif;
+    "Palatino Linotype", "Book Antiqua", "Luo", "Noto Serif CJK SC",
+    "Songti SC", "Microsoft YaHei", Georgia, serif;
+  --font-display: "Playfair Display", "Luo", Georgia, serif;
   --font-accent: "Caveat", "Allura", cursive;
   --font-editorial:
-    "Playfair Display", "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia,
-    serif;
-  --font-hand-cn: "Long Cang", "STKaiti", cursive;
-  /* Luo 落文 is loaded site-wide for the typography lab; adopt it here once
-     the browser comparison is signed off. */
+    "Playfair Display", "Luo", "Songti SC", "Noto Serif CJK SC", "SimSun",
+    Georgia, serif;
+  --font-hand-cn: "Long Cang", "Luo", "STKaiti", cursive;
   --font-luo: "Luo", "Songti SC", "Noto Serif CJK SC", serif;
 }
 
