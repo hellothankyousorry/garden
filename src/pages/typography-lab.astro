@@ -1,0 +1,362 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+
+const pageTitle = "Typography Lab — A Living Garden";
+const pageDesc =
+  "在浏览器中真实比较中文字体：Luo 落文、Jinhua Mincho 锦华明朝体与现有字体的排版效果。";
+---
+
+<Layout page="search" title={pageTitle} description={pageDesc}>
+  <Header />
+  <main id="main-content" class="app-layout flex-1 pt-14 pb-24">
+    <p class="eyebrow">Font testing environment</p>
+    <h1 class="display page-title">
+      Typography<span class="accent-script title-script">lab</span>
+    </h1>
+    <p class="hand-cn page-title-cn">字体测试实验室</p>
+    <p class="lede mt-5 max-w-2xl">
+      这里用于在真实浏览器里比较中文字体。落文（Luo）已托管在站点内；锦华明朝体（Jinhua
+      Mincho）是商业字体，需要你上传本地文件或安装到系统后测试。
+    </p>
+
+    <div class="lab-controls">
+      <div class="control-group">
+        <label for="cn-font">中文字体</label>
+        <select id="cn-font">
+          <option value="inherit">当前站点字体（Playfair + 衬线回退）</option>
+          <option value="Luo, serif" selected>Luo 落文</option>
+          <option value="Jinhua Mincho, serif">Jinhua Mincho 锦华明朝体</option>
+          <option value="Songti SC, SimSun, serif">系统宋体</option>
+          <option value="PingFang SC, Microsoft YaHei, sans-serif"
+            >系统黑体</option
+          >
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="en-font">英文装饰字体</label>
+        <select id="en-font">
+          <option value="Allura, cursive">Allura（当前）</option>
+          <option value="Caveat, cursive" selected>Caveat</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="font-size">字号 <span id="size-val">16</span>px</label>
+        <input
+          id="font-size"
+          type="range"
+          min="14"
+          max="20"
+          step="1"
+          value="16"
+        />
+      </div>
+
+      <div class="control-group">
+        <label for="line-height">行高 <span id="lh-val">1.9</span></label>
+        <input
+          id="line-height"
+          type="range"
+          min="18"
+          max="20"
+          step="1"
+          value="19"
+        />
+      </div>
+    </div>
+
+    <div class="upload-area" id="upload-area">
+      <p>如需测试 Jinhua Mincho，请将字体文件拖到这里或点击选择</p>
+      <input id="font-file" type="file" accept=".woff2,.woff,.ttf,.otf" />
+    </div>
+
+    <section class="specimen" id="specimen" aria-label="Type specimen">
+      <div class="sample display-sample">
+        <span class="label">Display / 大标题</span>
+        <h2 class="display">Digital Garden 数字花园</h2>
+      </div>
+
+      <div class="sample headline-sample">
+        <span class="label">Headline / 副标题</span>
+        <h3>让想法慢慢长成体系</h3>
+      </div>
+
+      <div class="sample body-sample" id="body-sample">
+        <span class="label"
+          >Body / 正文（<span class="size-label">16</span>px · 行高 <span
+            class="lh-label">1.9</span
+          >）</span
+        >
+        <p>
+          一座花园和一座档案馆的区别在于：档案馆追求归档完成，花园允许一切尚未完成。在这里，想法不是被写完就封存的条目，而是会反复被
+          revisiting、修订、重新连接的对象。今天的一句话，可能会在三个月后成为另一篇文章的起点。
+        </p>
+        <p>
+          我在杭州做交互设计，白天处理流程与组件，晚上整理那些没能进入项目的想法。中英文混排时，数字
+          2026、术语 UX/UI 与括号（例如这样）应当协调，不破坏行内的节奏。
+        </p>
+      </div>
+
+      <div class="sample caption-sample">
+        <span class="label">Caption / 小注</span>
+        <p>
+          注释文字通常更小，但仍需保持清晰。测试标点：，。、；：“”‘’（）《》——……以及半角
+          ASCII: Hello, world! (test) 123.
+        </p>
+      </div>
+
+      <div class="sample mixed-sample">
+        <span class="label">Mixed / 中英混排</span>
+        <p>
+          Designing a <span class="script">living garden</span> 不是做一座已经完工的档案馆，而是让
+          <span class="script">notes</span>、<span class="script">projects</span
+          > 与
+          <span class="script">thoughts</span> 在同一片土里慢慢连接。
+        </p>
+      </div>
+
+      <div class="sample coverage-sample">
+        <span class="label">Coverage / 常用字覆盖</span>
+        <p class="coverage-grid">
+          天地玄黄宇宙洪荒日月盈昃辰宿列张寒来暑往秋收冬藏闰余成岁律吕调阳
+          云腾致雨露结为霜金生丽水玉出昆冈剑号巨阙珠称夜光果珍李柰菜重芥姜
+          海咸河淡鳞潜羽翔龙师火帝鸟官人皇始制文字乃服衣裳推位让国有虞陶唐
+        </p>
+      </div>
+    </section>
+
+    <section class="notes mt-12">
+      <h2 class="section-title text-2xl">测试说明</h2>
+      <ul>
+        <li>
+          <strong>Luo 落文</strong>：开源
+          OFL，已下载到站点。适合长文阅读，有骨节、决断利落。
+        </li>
+        <li>
+          <strong>Jinhua Mincho 锦华明朝体</strong
+          >：商业字体，网页嵌入需单独授权。本页使用
+          <code>local()</code> 回退，若你本地已安装该字体即可看到效果；也可上传文件临时测试。
+        </li>
+        <li>上传的字体文件仅在当前浏览器会话中生效，不会上传到服务器。</li>
+      </ul>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .page-title {
+    position: relative;
+    margin-top: 0.7rem;
+    font-size: clamp(3.5rem, 10vw, 7rem);
+  }
+  .title-script {
+    position: absolute;
+    right: -1rem;
+    bottom: -0.2em;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    transform: rotate(-6deg);
+    white-space: nowrap;
+  }
+  .page-title-cn {
+    margin-top: 1.5rem;
+    font-size: clamp(1.4rem, 3vw, 2.1rem);
+    color: var(--accent);
+  }
+
+  .lab-controls {
+    display: grid;
+    gap: 1rem;
+    margin-top: 3rem;
+    padding: 1.2rem;
+    border-radius: 1.2rem;
+    border: 1px solid var(--border);
+    background: var(--background);
+    box-shadow: var(--shadow-art);
+  }
+  @media (min-width: 720px) {
+    .lab-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .control-group {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .control-group label {
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+  }
+  .control-group select,
+  .control-group input[type="range"] {
+    width: 100%;
+  }
+  .control-group select {
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.85rem;
+  }
+
+  .upload-area {
+    margin-top: 1.5rem;
+    padding: 1.2rem;
+    border-radius: 1rem;
+    border: 2px dashed var(--border);
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+  }
+  .upload-area input {
+    margin-top: 0.6rem;
+  }
+
+  .specimen {
+    margin-top: 2.5rem;
+    display: grid;
+    gap: 2.5rem;
+  }
+  .sample {
+    padding: 1.5rem;
+    border-radius: 1.2rem;
+    border: 1px solid var(--border);
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--accent) 6%, var(--background)),
+      var(--background)
+    );
+  }
+  .sample .label {
+    display: block;
+    margin-bottom: 0.8rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+  }
+  .display-sample h2 {
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    line-height: 1;
+  }
+  .headline-sample h3 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    line-height: 1.2;
+  }
+  .body-sample p + p {
+    margin-top: 1em;
+  }
+  .caption-sample {
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+  .script {
+    font-family: var(--script-family, "Caveat", cursive);
+    color: var(--accent);
+  }
+  .coverage-sample p {
+    font-size: 1.05rem;
+    line-height: 2;
+    word-break: break-all;
+  }
+
+  .notes ul {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.7rem;
+    padding-inline-start: 1.2rem;
+    color: var(--muted-foreground);
+  }
+  .notes li::marker {
+    color: var(--accent);
+  }
+  .notes code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+    background: var(--muted);
+    font-size: 0.8rem;
+  }
+</style>
+
+<script>
+  // specimen container bound via CSS variables below
+  // body sample bound via CSS variables below
+  const cnSelect = document.getElementById("cn-font") as HTMLSelectElement;
+  const enSelect = document.getElementById("en-font") as HTMLSelectElement;
+  const sizeInput = document.getElementById("font-size") as HTMLInputElement;
+  const lhInput = document.getElementById("line-height") as HTMLInputElement;
+  const sizeVal = document.getElementById("size-val");
+  const lhVal = document.getElementById("lh-val");
+  const sizeLabels = document.querySelectorAll(".size-label");
+  const lhLabels = document.querySelectorAll(".lh-label");
+  const fileInput = document.getElementById("font-file") as HTMLInputElement;
+
+  const apply = () => {
+    const cn = cnSelect.value;
+    const en = enSelect.value;
+    const size = sizeInput.value;
+    const lh = (parseInt(lhInput.value, 10) / 10).toFixed(1);
+
+    document.documentElement.style.setProperty("--lab-cn-font", cn);
+    document.documentElement.style.setProperty("--lab-en-font", en);
+    document.documentElement.style.setProperty("--lab-size", `${size}px`);
+    document.documentElement.style.setProperty("--lab-lh", lh);
+
+    if (sizeVal) sizeVal.textContent = size;
+    if (lhVal) lhVal.textContent = lh;
+    sizeLabels.forEach(el => (el.textContent = size));
+    lhLabels.forEach(el => (el.textContent = lh));
+  };
+
+  cnSelect?.addEventListener("change", apply);
+  enSelect?.addEventListener("change", apply);
+  sizeInput?.addEventListener("input", apply);
+  lhInput?.addEventListener("input", apply);
+
+  fileInput?.addEventListener("change", event => {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const face = new FontFace("Jinhua Mincho", `url(${url})`);
+    face
+      .load()
+      .then(() => {
+        document.fonts.add(face);
+        cnSelect.value = "Jinhua Mincho, serif";
+        apply();
+      })
+      .catch(err => {
+        alert("字体加载失败：" + err.message);
+      });
+  });
+
+  apply();
+</script>
+
+<style is:global>
+  .lab-cn {
+    font-family: var(--lab-cn-font, "Luo", "Songti SC", serif) !important;
+  }
+  #specimen,
+  #specimen h2,
+  #specimen h3,
+  #specimen p {
+    font-family: var(--lab-cn-font, "Luo", "Songti SC", serif);
+    font-size: var(--lab-size, 16px);
+    line-height: var(--lab-lh, 1.9);
+  }
+  #specimen .script,
+  #specimen .label,
+  .title-script,
+  .page-title .accent-script {
+    font-family: var(--lab-en-font, "Caveat", cursive);
+  }
+  #specimen .display-sample h2 {
+    font-family: "Playfair Display", var(--lab-cn-font, "Luo", serif);
+  }
+</style>

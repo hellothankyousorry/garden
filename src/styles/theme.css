@@ -29,11 +29,14 @@
     "Palatino Linotype", "Book Antiqua", "Noto Serif CJK SC", "Songti SC",
     "Microsoft YaHei", Georgia, serif;
   --font-display: "Playfair Display", Georgia, serif;
-  --font-accent: "Allura", cursive;
+  --font-accent: "Caveat", "Allura", cursive;
   --font-editorial:
     "Playfair Display", "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia,
     serif;
   --font-hand-cn: "Long Cang", "STKaiti", cursive;
+  /* Luo 落文 is loaded site-wide for the typography lab; adopt it here once
+     the browser comparison is signed off. */
+  --font-luo: "Luo", "Songti SC", "Noto Serif CJK SC", serif;
 }
 
 :root,

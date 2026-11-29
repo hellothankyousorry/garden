@@ -15,6 +15,7 @@ import { BASE_PATH } from "@/site.config";
   <Header />
   <main id="main-content" class="app-layout flex-1 pt-14 pb-24">
     <div class="resume-heading">
+      <span class="resume-watermark" aria-hidden="true">CV · 01</span>
       <div>
         <p class="eyebrow">A linear path, for once</p>
         <h1 class="display resume-title">
@@ -97,11 +98,26 @@ import { BASE_PATH } from "@/site.config";
 
 <style>
   .resume-heading {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 2rem;
+  }
+  .resume-watermark {
+    position: absolute;
+    top: -3rem;
+    right: 0;
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 16vw, 14rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: color-mix(in srgb, var(--teal) 12%, transparent);
+    pointer-events: none;
+    z-index: -1;
+    user-select: none;
   }
   .resume-title {
     position: relative;

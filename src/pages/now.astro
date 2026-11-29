@@ -163,19 +163,27 @@ const kindGlyph = { learning: "✦", building: "✳", reading: "❋", curious: "
     transition: transform 220ms ease;
   }
   .now-card:hover {
-    transform: translateY(-4px) rotate(-0.5deg);
+    translate: 0 -4px;
   }
   .card-0 {
     --card-color: var(--violet);
+    transform: rotate(-0.6deg);
+    border-radius: 1.6rem 1.2rem 1.5rem 1.3rem;
   }
   .card-1 {
     --card-color: var(--coral);
+    transform: rotate(0.5deg) translateY(0.6rem);
+    border-radius: 1.2rem 1.6rem 1.3rem 1.5rem;
   }
   .card-2 {
     --card-color: var(--teal);
+    transform: rotate(0.4deg);
+    border-radius: 1.5rem 1.3rem 1.6rem 1.2rem;
   }
   .card-3 {
     --card-color: var(--tangerine);
+    transform: rotate(-0.5deg) translateY(0.5rem);
+    border-radius: 1.3rem 1.5rem 1.2rem 1.6rem;
   }
   .card-head {
     display: flex;

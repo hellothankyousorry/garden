@@ -80,3 +80,71 @@ export function getRelatedNotes(
 export function getNotesByTag(notes: NoteEntry[], tag: string): NoteEntry[] {
   return notes.filter(note => note.data.tags.includes(tag));
 }
+
+export interface CanvasNodeData {
+  id: string;
+  title: string;
+  kind: "seed" | "note" | "evergreen";
+  tags: string[];
+  description: string;
+}
+export interface CanvasEdgeData {
+  source: string;
+  target: string;
+  kind: "wikilink" | "related" | "tag";
+}
+
+/**
+ * Build the canvas graph from genuine content relationships only:
+ * - wikilink references inside a note body
+ * - explicit `related` frontmatter
+ * - shared tags (thematic proximity), capped to avoid a hairball
+ */
+export function getCanvasGraph(notes: NoteEntry[]): {
+  nodes: CanvasNodeData[];
+  edges: CanvasEdgeData[];
+} {
+  const nodes: CanvasNodeData[] = notes.map(note => ({
+    id: note.id,
+    title: note.data.title,
+    kind: note.data.kind,
+    tags: note.data.tags,
+    description: note.data.description,
+  }));
+  const ids = new Set(notes.map(n => n.id));
+  const seen = new Set<string>();
+  const edges: CanvasEdgeData[] = [];
+  const add = (a: string, b: string, kind: CanvasEdgeData["kind"]) => {
+    if (!ids.has(a) || !ids.has(b) || a === b) return;
+    const key = [a, b].sort().join("|") + ":" + kind;
+    if (seen.has(key)) return;
+    seen.add(key);
+    edges.push({ source: a, target: b, kind });
+  };
+
+  notes.forEach(note => {
+    wikilinkTargets(note.body).forEach(target =>
+      add(note.id, target, "wikilink")
+    );
+    note.data.related.forEach(target => add(note.id, target, "related"));
+  });
+
+  // Shared tags: only connect pairs with 2+ tags in common, and cap degree.
+  const degree = new Map<string, number>();
+  notes.forEach((a, i) => {
+    notes.slice(i + 1).forEach(b => {
+      const shared = a.data.tags.filter(t => b.data.tags.includes(t)).length;
+      if (
+        shared >= 2 &&
+        (degree.get(a.id) ?? 0) < 4 &&
+        (degree.get(b.id) ?? 0) < 4
+      ) {
+        add(a.id, b.id, "tag");
+        degree.set(a.id, (degree.get(a.id) ?? 0) + 1);
+        degree.set(b.id, (degree.get(b.id) ?? 0) + 1);
+      }
+    });
+  });
+
+  return { nodes, edges };
+}

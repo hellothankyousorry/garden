@@ -32,3 +32,23 @@
   font-weight: 400;
   font-display: swap;
 }
+
+/* Luo 落文 — OFL-licensed, for typography lab and optional body text.
+   Source: https://github.com/tw93/Luo */
+@font-face {
+  font-family: "Luo";
+  src: url("./luo-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF;
+}
+
+/* Caveat — Google Fonts OFL handwriting, used for decorative script. */
+@font-face {
+  font-family: "Caveat";
+  src: url("./caveat-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}

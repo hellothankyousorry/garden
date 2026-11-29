@@ -1,0 +1,678 @@
+---
+/**
+ * NotesCanvas — a lightweight, dependency-free 2D knowledge canvas.
+ * Nodes are notes. Edges come only from real relationships: explicit
+ * [[wikilinks]], `related` frontmatter, and shared tags (thematic).
+ * Supports pan, zoom, keyboard navigation, and touch gestures.
+ */
+interface CanvasNode {
+  id: string;
+  title: string;
+  kind: "seed" | "note" | "evergreen";
+  tags: string[];
+  description: string;
+}
+type EdgeKind = "wikilink" | "related" | "tag";
+interface CanvasEdge {
+  source: string;
+  target: string;
+  kind: EdgeKind;
+}
+interface Props {
+  nodes: CanvasNode[];
+  edges: CanvasEdge[];
+}
+const { nodes, edges } = Astro.props;
+const data = JSON.stringify({ nodes, edges });
+---
+
+<div class="canvas-shell" data-canvas data-payload={data}>
+  <div class="canvas-hud">
+    <div class="canvas-brand">
+      <span class="eyebrow">Knowledge canvas</span>
+      <span class="accent-script">wander the threads</span>
+    </div>
+    <div class="canvas-tools" role="group" aria-label="Canvas controls">
+      <button type="button" data-act="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" data-act="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" data-act="fit" aria-label="Reset view">⌖</button>
+    </div>
+  </div>
+
+  <div
+    class="canvas-stage"
+    tabindex="0"
+    role="application"
+    aria-label="Interactive notes canvas. Drag to pan, scroll to zoom, arrow keys to move, plus and minus to zoom. Tab to focus individual notes."
+  >
+    <svg class="canvas-svg" aria-hidden="true">
+      <g class="viewport">
+        <g class="edges"></g>
+        <g class="nodes"></g>
+      </g>
+    </svg>
+    <div class="node-layer"></div>
+    <p class="canvas-empty" hidden>没有可显示的笔记</p>
+  </div>
+
+  <div class="canvas-legend">
+    <span><i class="dot seed"></i>种子</span>
+    <span><i class="dot note"></i>笔记</span>
+    <span><i class="dot evergreen"></i>常青</span>
+    <span class="legend-hint">拖动平移 · 滚轮缩放 · 点击节点阅读</span>
+  </div>
+</div>
+
+<style>
+  .canvas-shell {
+    position: relative;
+    border-radius: 1.6rem;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle at 18% 22%,
+        color-mix(in srgb, var(--violet) 12%, transparent),
+        transparent 42%
+      ),
+      radial-gradient(
+        circle at 82% 74%,
+        color-mix(in srgb, var(--teal) 12%, transparent),
+        transparent 46%
+      ),
+      color-mix(in srgb, var(--background-alt) 55%, var(--background));
+    box-shadow: var(--shadow-art);
+  }
+  .canvas-hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.3rem;
+    pointer-events: none;
+  }
+  .canvas-brand {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .canvas-brand .accent-script {
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  .canvas-tools {
+    display: flex;
+    gap: 0.35rem;
+    pointer-events: auto;
+  }
+  .canvas-tools button {
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--foreground);
+    font-family: var(--font-editorial);
+    font-size: 1.05rem;
+    line-height: 1;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .canvas-tools button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .canvas-stage {
+    position: relative;
+    width: 100%;
+    height: min(78vh, 52rem);
+    min-height: 30rem;
+    cursor: grab;
+    touch-action: none;
+    outline-offset: -4px;
+  }
+  .canvas-stage:active {
+    cursor: grabbing;
+  }
+  .canvas-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .canvas-svg :global(.edge) {
+    fill: none;
+    stroke-width: 1.4;
+    opacity: 0.5;
+  }
+  .canvas-svg :global(.edge.wikilink) {
+    stroke: var(--accent);
+    stroke-dasharray: 1 0;
+  }
+  .canvas-svg :global(.edge.related) {
+    stroke: var(--teal);
+    stroke-dasharray: 5 4;
+  }
+  .canvas-svg :global(.edge.tag) {
+    stroke: var(--tangerine);
+    stroke-width: 1;
+    stroke-dasharray: 2 6;
+    opacity: 0.32;
+  }
+  .node-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .node-layer :global(.canvas-node) {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    text-decoration: none;
+    pointer-events: auto;
+    transform: translate(-50%, -50%);
+    border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+    border: 1px solid color-mix(in srgb, var(--node-color) 55%, var(--border));
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--node-color) 20%, var(--background)),
+      color-mix(in srgb, var(--background) 92%, transparent)
+    );
+    box-shadow: 0 10px 26px -18px
+      color-mix(in srgb, var(--node-color) 80%, transparent);
+    transition:
+      box-shadow 200ms ease,
+      filter 200ms ease;
+    will-change: left, top;
+  }
+  .node-layer :global(.canvas-node:hover),
+  .node-layer :global(.canvas-node:focus-visible) {
+    box-shadow: 0 16px 34px -16px
+      color-mix(in srgb, var(--node-color) 90%, transparent);
+    filter: saturate(1.2);
+    z-index: 4;
+  }
+  .node-layer :global(.node-title) {
+    font-family: var(--font-editorial);
+    font-size: 0.82rem;
+    line-height: 1.25;
+    color: var(--foreground);
+    padding: 0.4rem;
+  }
+  .node-layer :global(.node-kind) {
+    display: block;
+    font-family: var(--font-accent);
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--node-color);
+  }
+  .canvas-legend {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.85rem 1.3rem;
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--background) 78%, transparent)
+    );
+    pointer-events: none;
+  }
+  .canvas-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .canvas-legend .dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 999px;
+  }
+  .dot.seed {
+    background: var(--tangerine);
+  }
+  .dot.note {
+    background: var(--violet);
+  }
+  .dot.evergreen {
+    background: var(--teal);
+  }
+  .legend-hint {
+    margin-inline-start: auto;
+    font-family: var(--font-editorial);
+    font-style: italic;
+  }
+  .canvas-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted-foreground);
+  }
+  @media (max-width: 640px) {
+    .canvas-stage {
+      height: 62vh;
+      min-height: 22rem;
+    }
+    .legend-hint {
+      display: none;
+    }
+    .canvas-brand .accent-script {
+      font-size: 1.3rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .node-layer :global(.canvas-node) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  type EdgeKind = "wikilink" | "related" | "tag";
+  interface N {
+    id: string;
+    title: string;
+    kind: string;
+    tags: string[];
+    description: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    r: number;
+    el?: HTMLElement;
+  }
+  interface E {
+    source: string;
+    target: string;
+    kind: EdgeKind;
+  }
+
+  function initCanvas() {
+    document.querySelectorAll<HTMLElement>("[data-canvas]").forEach(shell => {
+      if (shell.dataset.ready === "true") return;
+      shell.dataset.ready = "true";
+
+      const payload = JSON.parse(shell.dataset.payload || "{}") as {
+        nodes: Array<Omit<N, "x" | "y" | "vx" | "vy" | "r">>;
+        edges: E[];
+      };
+      const stage = shell.querySelector<HTMLElement>(".canvas-stage")!;
+      const svg = shell.querySelector<SVGSVGElement>(".canvas-svg")!;
+      const viewport = svg.querySelector<SVGGElement>(".viewport")!;
+      const edgeLayer = svg.querySelector<SVGGElement>(".edges")!;
+      const nodeLayer = shell.querySelector<HTMLElement>(".node-layer")!;
+      const empty = shell.querySelector<HTMLElement>(".canvas-empty")!;
+
+      if (!payload.nodes?.length) {
+        empty.hidden = false;
+        return;
+      }
+
+      const W = () => stage.clientWidth;
+      const H = () => stage.clientHeight;
+      const colorFor = (kind: string) =>
+        kind === "seed"
+          ? "var(--tangerine)"
+          : kind === "evergreen"
+            ? "var(--teal)"
+            : "var(--violet)";
+      const radiusFor = (kind: string) =>
+        kind === "evergreen" ? 78 : kind === "seed" ? 58 : 68;
+
+      // Seed nodes on a gentle spiral so the layout is deterministic.
+      const nodes: N[] = payload.nodes.map((n, i) => {
+        const angle = i * 2.399963; // golden angle
+        const rad = 30 + Math.sqrt(i) * 78;
+        return {
+          ...n,
+          x: W() / 2 + Math.cos(angle) * rad,
+          y: H() / 2 + Math.sin(angle) * rad,
+          vx: 0,
+          vy: 0,
+          r: radiusFor(n.kind),
+        };
+      });
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const edges = (payload.edges || []).filter(
+        e => byId.has(e.source) && byId.has(e.target) && e.source !== e.target
+      );
+
+      // --- Force simulation (runs once, synchronously) ---
+      const linkStrength: Record<EdgeKind, number> = {
+        wikilink: 0.02,
+        related: 0.014,
+        tag: 0.006,
+      };
+      const restLength: Record<EdgeKind, number> = {
+        wikilink: 250,
+        related: 290,
+        tag: 350,
+      };
+      const REPULSE = 24000;
+      const minGap = (a: N, b: N) => a.r + b.r + 26;
+      for (let step = 0; step < 320; step++) {
+        const cooling = 1 - step / 320;
+        // repulsion (inverse-square, strong enough to keep blobs apart)
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i],
+              b = nodes[j];
+            let dx = b.x - a.x,
+              dy = b.y - a.y;
+            let d = Math.hypot(dx, dy) || 1;
+            const force = (REPULSE / (d * d)) * cooling;
+            dx /= d;
+            dy /= d;
+            a.vx -= dx * force;
+            a.vy -= dy * force;
+            b.vx += dx * force;
+            b.vy += dy * force;
+            // hard separation so nodes never overlap
+            const gap = minGap(a, b);
+            if (d < gap) {
+              const push = (gap - d) * 0.5 * cooling;
+              a.vx -= dx * push;
+              a.vy -= dy * push;
+              b.vx += dx * push;
+              b.vy += dy * push;
+            }
+          }
+        }
+        // attraction
+        edges.forEach(e => {
+          const a = byId.get(e.source)!,
+            b = byId.get(e.target)!;
+          const dx = b.x - a.x,
+            dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const pull =
+            (d - restLength[e.kind]) * linkStrength[e.kind] * cooling;
+          const ux = dx / d,
+            uy = dy / d;
+          a.vx += ux * pull;
+          a.vy += uy * pull;
+          b.vx -= ux * pull;
+          b.vy -= uy * pull;
+        });
+        // centering + integrate
+        nodes.forEach(n => {
+          n.vx += (W() / 2 - n.x) * 0.004 * cooling;
+          n.vy += (H() / 2 - n.y) * 0.004 * cooling;
+          n.x += Math.max(-20, Math.min(20, n.vx));
+          n.y += Math.max(-20, Math.min(20, n.vy));
+          n.vx *= 0.8;
+          n.vy *= 0.8;
+        });
+      }
+      // Final positional relaxation: push apart any overlapping blobs directly.
+      for (let pass = 0; pass < 40; pass++) {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i],
+              b = nodes[j];
+            let dx = b.x - a.x,
+              dy = b.y - a.y;
+            let d = Math.hypot(dx, dy) || 1;
+            const gap = minGap(a, b);
+            if (d < gap) {
+              const push = (gap - d) / 2;
+              dx /= d;
+              dy /= d;
+              a.x -= dx * push;
+              a.y -= dy * push;
+              b.x += dx * push;
+              b.y += dy * push;
+            }
+          }
+        }
+      }
+
+      // Stretch horizontally to suit the wide canvas aspect ratio.
+      const cx = nodes.reduce((s, n) => s + n.x, 0) / nodes.length;
+      nodes.forEach(n => {
+        n.x = cx + (n.x - cx) * 1.7;
+      });
+
+      // --- Render edges as curved paths ---
+      const svgNS = "http://www.w3.org/2000/svg";
+      const paths: Array<{ el: SVGPathElement; a: N; b: N }> = [];
+      edges.forEach(e => {
+        const a = byId.get(e.source)!,
+          b = byId.get(e.target)!;
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("class", `edge ${e.kind}`);
+        edgeLayer.appendChild(path);
+        paths.push({ el: path, a, b });
+      });
+
+      const escapeHtml = (s: string) =>
+        s.replace(
+          /[&<>"']/g,
+          c =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c]!
+        );
+
+      // --- Render nodes as links ---
+      nodes.forEach(n => {
+        const el = document.createElement("a");
+        el.className = "canvas-node";
+        el.href = `${import.meta.env.BASE_URL}notes/${n.id}/`;
+        el.style.setProperty("--node-color", colorFor(n.kind));
+        el.style.width = `${n.r * 2}px`;
+        el.style.height = `${n.r * 2}px`;
+        el.setAttribute("aria-label", `${n.title} — ${n.kind}`);
+        el.innerHTML = `<span class="node-title"><span class="node-kind">${n.kind === "seed" ? "✳" : n.kind === "evergreen" ? "❋" : "✦"}</span>${escapeHtml(n.title)}</span>`;
+        nodeLayer.appendChild(el);
+        n.el = el;
+      });
+
+      // --- View transform ---
+      let tx = 0,
+        ty = 0,
+        scale = 1;
+      const apply = () => {
+        viewport.setAttribute(
+          "transform",
+          `translate(${tx} ${ty}) scale(${scale})`
+        );
+        nodes.forEach(n => {
+          if (!n.el) return;
+          n.el.style.left = `${n.x * scale + tx}px`;
+          n.el.style.top = `${n.y * scale + ty}px`;
+          const s = Math.max(0.72, Math.min(1.25, scale));
+          n.el.style.width = `${n.r * 2 * s}px`;
+          n.el.style.height = `${n.r * 2 * s}px`;
+          n.el.style.fontSize = `${s}em`;
+        });
+        paths.forEach(({ el, a, b }) => {
+          const ax = a.x * scale + tx,
+            ay = a.y * scale + ty;
+          const bx = b.x * scale + tx,
+            by = b.y * scale + ty;
+          const mx = (ax + bx) / 2,
+            my = (ay + by) / 2;
+          const nx = -(by - ay) * 0.12,
+            ny = (bx - ax) * 0.12;
+          el.setAttribute(
+            "d",
+            `M${ax} ${ay} Q${mx + nx} ${my + ny} ${bx} ${by}`
+          );
+        });
+      };
+
+      const fit = () => {
+        if (!nodes.length) return;
+        const pad = 110;
+        const minX = Math.min(...nodes.map(n => n.x - n.r));
+        const maxX = Math.max(...nodes.map(n => n.x + n.r));
+        const minY = Math.min(...nodes.map(n => n.y - n.r));
+        const maxY = Math.max(...nodes.map(n => n.y + n.r));
+        const gw = maxX - minX + pad * 2,
+          gh = maxY - minY + pad * 2;
+        scale = Math.max(0.55, Math.min(1.4, Math.min(W() / gw, H() / gh)));
+        tx = W() / 2 - ((minX + maxX) / 2) * scale;
+        ty = H() / 2 - ((minY + maxY) / 2) * scale;
+        apply();
+      };
+
+      const zoomAt = (factor: number, cx = W() / 2, cy = H() / 2) => {
+        const next = Math.max(0.4, Math.min(2.6, scale * factor));
+        const k = next / scale;
+        tx = cx - (cx - tx) * k;
+        ty = cy - (cy - ty) * k;
+        scale = next;
+        apply();
+      };
+
+      // Pointer pan
+      let dragging = false,
+        lastX = 0,
+        lastY = 0,
+        moved = 0;
+      stage.addEventListener("pointerdown", e => {
+        if ((e.target as HTMLElement).closest(".canvas-node")) return;
+        dragging = true;
+        moved = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        stage.setPointerCapture(e.pointerId);
+      });
+      stage.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX,
+          dy = e.clientY - lastY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        tx += dx;
+        ty += dy;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        apply();
+      });
+      const endDrag = () => {
+        dragging = false;
+      };
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+
+      // Wheel zoom
+      stage.addEventListener(
+        "wheel",
+        e => {
+          e.preventDefault();
+          const rect = stage.getBoundingClientRect();
+          zoomAt(
+            e.deltaY < 0 ? 1.12 : 0.89,
+            e.clientX - rect.left,
+            e.clientY - rect.top
+          );
+        },
+        { passive: false }
+      );
+
+      // Pinch zoom
+      let pinchDist = 0;
+      stage.addEventListener(
+        "touchstart",
+        e => {
+          if (e.touches.length === 2) {
+            pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        },
+        { passive: true }
+      );
+      stage.addEventListener(
+        "touchmove",
+        e => {
+          if (e.touches.length === 2 && pinchDist) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            zoomAt(d / pinchDist);
+            pinchDist = d;
+          }
+        },
+        { passive: true }
+      );
+      stage.addEventListener(
+        "touchend",
+        () => {
+          pinchDist = 0;
+        },
+        { passive: true }
+      );
+
+      // Keyboard
+      stage.addEventListener("keydown", e => {
+        const step = 60;
+        switch (e.key) {
+          case "ArrowLeft":
+            tx += step;
+            break;
+          case "ArrowRight":
+            tx -= step;
+            break;
+          case "ArrowUp":
+            ty += step;
+            break;
+          case "ArrowDown":
+            ty -= step;
+            break;
+          case "+":
+          case "=":
+            zoomAt(1.15);
+            break;
+          case "-":
+            zoomAt(0.87);
+            break;
+          case "0":
+            fit();
+            break;
+          default:
+            return;
+        }
+        e.preventDefault();
+        apply();
+      });
+
+      // Toolbar
+      shell
+        .querySelector<HTMLElement>('[data-act="zoom-in"]')
+        ?.addEventListener("click", () => zoomAt(1.2));
+      shell
+        .querySelector<HTMLElement>('[data-act="zoom-out"]')
+        ?.addEventListener("click", () => zoomAt(0.83));
+      shell
+        .querySelector<HTMLElement>('[data-act="fit"]')
+        ?.addEventListener("click", fit);
+
+      window.addEventListener("resize", () => fit());
+      fit();
+    });
+  }
+
+  initCanvas();
+  document.addEventListener("astro:after-swap", initCanvas);
+</script>

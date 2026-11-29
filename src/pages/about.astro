@@ -67,9 +67,12 @@ const { Content } = await render(about);
 
     <section class="values mt-20">
       <p class="eyebrow">Things I keep returning to</p>
-      <div class="value-row">
-        <span>好奇心</span><span>修订</span><span>缓慢</span><span>连接</span
-        ><span>诚实</span>
+      <div class="value-row" aria-label="我反复回到的几个词">
+        <span class="v1">好奇心</span>
+        <span class="v2">修订</span>
+        <span class="v3">缓慢</span>
+        <span class="v4">连接</span>
+        <span class="v5">诚实</span>
       </div>
     </section>
   </main>
@@ -202,16 +205,35 @@ const { Content } = await render(about);
   .value-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.8rem;
-    margin-top: 1.2rem;
+    align-items: center;
+    gap: 1.4rem 2rem;
+    margin-top: 1.6rem;
   }
   .value-row span {
-    padding: 0.6rem 1.4rem;
-    border-radius: 999px;
-    border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+    padding: 0.5rem 1.3rem;
+    background: var(--background);
+    border-radius: 2px 7px 3px 6px;
+    border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+    box-shadow: 0 10px 20px -16px
+      color-mix(in srgb, var(--foreground) 60%, transparent);
     font-family: var(--font-hand-cn);
-    font-size: 1.2rem;
+    font-size: 1.35rem;
     color: var(--accent);
+  }
+  .value-row .v1 {
+    transform: rotate(-5deg);
+  }
+  .value-row .v2 {
+    transform: rotate(4deg) translateY(0.4rem);
+  }
+  .value-row .v3 {
+    transform: rotate(-3deg);
+  }
+  .value-row .v4 {
+    transform: rotate(6deg) translateY(-0.3rem);
+  }
+  .value-row .v5 {
+    transform: rotate(-4deg) translateY(0.2rem);
   }
 
   @media (min-width: 900px) {

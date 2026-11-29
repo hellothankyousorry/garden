@@ -3,7 +3,8 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import NoteCard from "@/components/NoteCard.astro";
-import { getPublishedNotes } from "@/utils/knowledge";
+import NotesCanvas from "@/components/NotesCanvas.astro";
+import { getPublishedNotes, getCanvasGraph } from "@/utils/knowledge";
 import { KIND_META, BASE_PATH } from "@/site.config";
 import { slugifyStr } from "@/utils/slugify";
 
@@ -15,6 +16,7 @@ const counts = {
   evergreen: notes.filter(note => note.data.kind === "evergreen").length,
 };
 const kinds = ["all", "seed", "note", "evergreen"] as const;
+const graph = getCanvasGraph(notes);
 ---
 
 <Layout
@@ -41,62 +43,110 @@ const kinds = ["all", "seed", "note", "evergreen"] as const;
       </a>
     </div>
 
-    <div class="toolbar" role="group" aria-label="Filter notes">
-      <div class="filters">
+    <div class="view-switch" role="tablist" aria-label="Notes view">
+      <button
+        type="button"
+        id="tab-canvas"
+        class="view-btn active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="view-canvas-panel"
+        data-view="canvas"
+      >
+        <span aria-hidden="true">✧</span> 漫游画布
+      </button>
+      <button
+        type="button"
+        id="tab-index"
+        class="view-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="view-index-panel"
+        data-view="index"
+      >
+        <span aria-hidden="true">☷</span> 索引浏览
+      </button>
+      <span class="switch-script accent-script" aria-hidden="true"
+        >two ways in</span
+      >
+    </div>
+
+    <div
+      id="view-canvas-panel"
+      role="tabpanel"
+      aria-labelledby="tab-canvas"
+      class="view-panel"
+    >
+      <p class="canvas-intro">
+        每个节点是一篇笔记，连线只来自真实的引用、关联与共同主题。拖动空间，跟着线走。
+      </p>
+      <NotesCanvas nodes={graph.nodes} edges={graph.edges} />
+    </div>
+
+    <div
+      id="view-index-panel"
+      role="tabpanel"
+      aria-labelledby="tab-index"
+      class="view-panel"
+      hidden
+    >
+      <div class="toolbar" role="group" aria-label="Filter notes">
+        <div class="filters">
+          {
+            kinds.map(kind => (
+              <button
+                type="button"
+                class:list={["filter-btn", { active: kind === "all" }]}
+                data-filter={kind}
+                aria-pressed={kind === "all"}
+              >
+                {kind === "all" ? "全部" : KIND_META[kind].zh}
+                <sup>{kind === "all" ? notes.length : counts[kind]}</sup>
+              </button>
+            ))
+          }
+        </div>
+        <label class="local-search">
+          <span class="sr-only">Filter by title</span>
+          <input
+            id="note-filter"
+            type="search"
+            placeholder="筛选标题或关键词…"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <div class="tag-cloud" aria-label="Browse by tag">
+        <span class="eyebrow">Tags</span>
         {
-          kinds.map(kind => (
-            <button
-              type="button"
-              class:list={["filter-btn", { active: kind === "all" }]}
-              data-filter={kind}
-              aria-pressed={kind === "all"}
-            >
-              {kind === "all" ? "全部" : KIND_META[kind].zh}
-              <sup>{kind === "all" ? notes.length : counts[kind]}</sup>
-            </button>
+          tags.map(tag => (
+            <a href={`${BASE_PATH}/tags/${slugifyStr(tag)}/`}>#{tag}</a>
           ))
         }
       </div>
-      <label class="local-search">
-        <span class="sr-only">Filter by title</span>
-        <input
-          id="note-filter"
-          type="search"
-          placeholder="筛选标题或关键词…"
-          autocomplete="off"
-        />
-      </label>
-    </div>
 
-    <div class="tag-cloud" aria-label="Browse by tag">
-      <span class="eyebrow">Tags</span>
-      {
-        tags.map(tag => (
-          <a href={`${BASE_PATH}/tags/${slugifyStr(tag)}/`}>#{tag}</a>
-        ))
-      }
+      <div id="note-grid" class="note-grid">
+        {
+          notes.map((note, index) => (
+            <div
+              class="note-item"
+              data-kind={note.data.kind}
+              data-search={`${note.data.title} ${note.data.description} ${note.data.tags.join(" ")}`.toLowerCase()}
+            >
+              <NoteCard
+                note={note}
+                featured={index === 0 && note.data.featured}
+                index={index}
+              />
+            </div>
+          ))
+        }
+      </div>
+      <p id="empty-state" class="empty-state" hidden>
+        没有找到匹配的笔记。换个词或类型试试。
+      </p>
     </div>
-
-    <div id="note-grid" class="note-grid">
-      {
-        notes.map((note, index) => (
-          <div
-            class="note-item"
-            data-kind={note.data.kind}
-            data-search={`${note.data.title} ${note.data.description} ${note.data.tags.join(" ")}`.toLowerCase()}
-          >
-            <NoteCard
-              note={note}
-              featured={index === 0 && note.data.featured}
-              index={index}
-            />
-          </div>
-        ))
-      }
-    </div>
-    <p id="empty-state" class="empty-state" hidden>
-      没有找到匹配的笔记。换个词或类型试试。
-    </p>
   </main>
   <Footer />
 </Layout>
@@ -137,16 +187,62 @@ const kinds = ["all", "seed", "note", "evergreen"] as const;
     text-decoration: none;
     color: var(--foreground);
   }
+
+  .view-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 3.5rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 2px 6px 3px 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.92rem;
+    transition: all 180ms ease;
+  }
+  .view-btn:hover,
+  .view-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .switch-script {
+    margin-inline-start: auto;
+    font-size: 1.7rem;
+  }
+  .canvas-intro {
+    margin-block: 1.4rem 1.1rem;
+    max-width: 46rem;
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.92rem;
+    line-height: 1.8;
+    color: var(--muted-foreground);
+  }
+  .view-panel[hidden] {
+    display: none;
+  }
+
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-top: 4.5rem;
+    margin-top: 2.5rem;
     padding-block: 1rem;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-block: 1px solid var(--border);
   }
   .filters {
     display: flex;
@@ -220,7 +316,29 @@ const kinds = ["all", "seed", "note", "evergreen"] as const;
 </style>
 
 <script>
-  function initNoteFilters() {
+  function initNotesView() {
+    const tabs = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".view-btn[data-view]")
+    );
+    const canvasPanel = document.getElementById("view-canvas-panel");
+    const indexPanel = document.getElementById("view-index-panel");
+
+    const select = (view: string) => {
+      tabs.forEach(tab => {
+        const active = tab.dataset.view === view;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+      if (canvasPanel) canvasPanel.hidden = view !== "canvas";
+      if (indexPanel) indexPanel.hidden = view !== "index";
+    };
+    tabs.forEach(tab =>
+      tab.addEventListener("click", () => select(tab.dataset.view ?? "canvas"))
+    );
+
+    if (new URLSearchParams(location.search).get("view") === "index")
+      select("index");
+
     const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(".filter-btn")
     );
@@ -256,6 +374,6 @@ const kinds = ["all", "seed", "note", "evergreen"] as const;
     });
     input?.addEventListener("input", apply);
   }
-  initNoteFilters();
-  document.addEventListener("astro:after-swap", initNoteFilters);
+  initNotesView();
+  document.addEventListener("astro:after-swap", initNotesView);
 </script>

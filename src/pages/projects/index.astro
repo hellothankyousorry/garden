@@ -2,12 +2,28 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import ProjectCard from "@/components/ProjectCard.astro";
-import { getPublishedProjects } from "@/utils/knowledge";
+import { getPublishedProjects, projectUrl } from "@/utils/knowledge";
 
 const projects = await getPublishedProjects();
 const featured = projects.filter(project => project.data.featured);
 const others = projects.filter(project => !project.data.featured);
+
+const statusLabel: Record<string, string> = {
+  ongoing: "进行中",
+  finished: "已完成",
+  paused: "暂停",
+};
+
+const coverInk: Record<string, string> = {
+  coral: "var(--coral)",
+  violet: "var(--violet)",
+  tangerine: "var(--tangerine)",
+  teal: "var(--teal)",
+  sky: "var(--sky)",
+  rose: "var(--rose)",
+};
+
+const exhibitNo = (i: number) => String(i + 1).padStart(2, "0");
 ---
 
 <Layout
@@ -16,47 +32,121 @@ const others = projects.filter(project => !project.data.featured);
   description="实践、作品与正在进行的实验。"
 >
   <Header />
-  <main id="main-content" class="app-layout flex-1 pt-14 pb-24">
-    <div class="projects-heading">
-      <div>
-        <p class="eyebrow">Made with curiosity</p>
-        <h1 class="display page-title">
-          Projects<span class="accent-script title-script">selected work</span>
+  <main id="main-content" class="app-layout flex-1 pt-16 pb-28">
+    <!-- Exhibition frontispiece: asymmetric, oversized, annotated -->
+    <header class="exhibit-front">
+      <div class="front-main">
+        <p class="eyebrow">A small exhibition · 数字展览</p>
+        <h1 class="display front-title">
+          <span>Projects</span>
+          <span class="front-title-italic display-italic"
+            >&amp; experiments</span
+          >
         </h1>
-        <p class="hand-cn page-title-cn">实践与作品</p>
-        <p class="lede mt-5 max-w-2xl">
-          每个项目都有自己的入口与形状，但共享同一种花园语言。三件做完了，两件暂停，一件还在长——我把失败的和顺利的放在一起。
+        <p class="hand-cn front-cn">实践与作品</p>
+        <p class="lede mt-6 max-w-xl">
+          每一件都是一个问题的形状。有的做完了，有的停在中途，有的还在慢慢长——我把它们挂在同一面墙上，不按成败排序。
         </p>
       </div>
-      <span class="accent-script hidden text-4xl lg:block" aria-hidden="true"
-        >made & making</span
-      >
-    </div>
+      <aside class="front-aside" aria-hidden="true">
+        <span class="front-script accent-script">come closer</span>
+        <svg class="front-doodle" viewBox="0 0 180 120" fill="none">
+          <path
+            d="M6 92C34 40 90 18 168 30"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-dasharray="5 6"
+            opacity="0.5"></path>
+          <path
+            d="M150 20l18 10-14 13"
+            stroke="currentColor"
+            stroke-width="1.5"
+            opacity="0.5"></path>
+          <circle cx="6" cy="92" r="4" fill="currentColor"></circle>
+        </svg>
+        <span class="front-count">06 works on wall</span>
+      </aside>
+    </header>
 
-    {
-      featured.length > 0 && (
-        <section class="mt-16" aria-labelledby="featured-projects">
-          <h2 id="featured-projects" class="eyebrow mb-5">
-            Featured
-          </h2>
-          <div class="grid gap-7 lg:grid-cols-2">
-            {featured.map((project, index) => (
-              <ProjectCard project={project} index={index} />
-            ))}
-          </div>
-        </section>
-      )
-    }
+    <!-- Featured works staged as large, alternating exhibits -->
+    <section class="gallery" aria-label="精选展品">
+      {
+        featured.map((project, index) => (
+          <article
+            class:list={["exhibit", index % 2 === 1 ? "exhibit-flip" : ""]}
+            style={`--ink:${coverInk[project.data.cover] ?? "var(--accent)"}`}
+          >
+            <a class="exhibit-plate" href={projectUrl(project.id)}>
+              <span class="plate-no">{exhibitNo(index)}</span>
+              <span class="plate-art" aria-hidden="true">
+                <span class="plate-orb a" />
+                <span class="plate-orb b" />
+                <span class="plate-orb c" />
+                <span class="plate-script accent-script">
+                  fig. {exhibitNo(index)}
+                </span>
+              </span>
+            </a>
+            <div class="exhibit-label">
+              <p class="label-kicker">
+                <span>{project.data.pubDatetime.getUTCFullYear()}</span>
+                <span class="label-dot" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {statusLabel[project.data.status] ?? project.data.status}
+                </span>
+              </p>
+              <h2 class="label-title">
+                <a href={projectUrl(project.id)}>{project.data.title}</a>
+              </h2>
+              <p class="label-desc">{project.data.description}</p>
+              <div class="label-stack" aria-label="技术栈">
+                {project.data.stack.slice(0, 4).map(item => (
+                  <span>{item}</span>
+                ))}
+              </div>
+              <a class="label-enter" href={projectUrl(project.id)}>
+                走进展品 <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </section>
 
+    <!-- Smaller works hung on a gallery wall, slightly uneven -->
     {
       others.length > 0 && (
-        <section class="mt-20" aria-labelledby="other-projects">
-          <h2 id="other-projects" class="eyebrow mb-5">
-            More experiments
-          </h2>
-          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <section class="wall" aria-labelledby="wall-title">
+          <div class="wall-head">
+            <p class="eyebrow" id="wall-title">
+              Along the wall · 墙上其余
+            </p>
+            <span class="accent-script" aria-hidden="true">
+              smaller things
+            </span>
+          </div>
+          <div class="wall-grid">
             {others.map((project, index) => (
-              <ProjectCard project={project} index={index + 2} compact />
+              <a
+                class="wall-item"
+                href={projectUrl(project.id)}
+                style={`--ink:${coverInk[project.data.cover] ?? "var(--accent)"}`}
+              >
+                <span class="wall-art" aria-hidden="true">
+                  <span class="wall-shape" />
+                </span>
+                <span class="wall-no">
+                  {exhibitNo(featured.length + index)}
+                </span>
+                <span class="wall-title">{project.data.title}</span>
+                <span class="wall-desc">{project.data.description}</span>
+                <span class="wall-meta">
+                  {project.data.pubDatetime.getUTCFullYear()} ·{" "}
+                  {statusLabel[project.data.status] ?? project.data.status}
+                </span>
+              </a>
             ))}
           </div>
         </section>
@@ -67,28 +157,357 @@ const others = projects.filter(project => !project.data.featured);
 </Layout>
 
 <style>
-  .projects-heading {
+  .exhibit-front {
+    display: grid;
+    gap: 2rem;
+    align-items: end;
+  }
+  .front-title {
+    margin-top: 0.7rem;
+    font-size: clamp(3.6rem, 11vw, 8.5rem);
+    line-height: 0.9;
+  }
+  .front-title-italic {
+    display: block;
+    margin-inline-start: clamp(1rem, 8vw, 7rem);
+    margin-top: 0.06em;
+    color: var(--accent);
+    font-size: clamp(2rem, 6vw, 5rem);
+    transform: rotate(-2deg);
+  }
+  .front-cn {
+    margin-top: 1.4rem;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    color: var(--accent);
+  }
+  .front-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    min-height: 12rem;
+    color: var(--tangerine);
+  }
+  .front-script {
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    transform: rotate(-6deg);
+  }
+  .front-doodle {
+    width: clamp(8rem, 15vw, 12rem);
+    height: auto;
+  }
+  .front-count {
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: var(--muted-foreground);
+  }
+
+  /* --- Featured exhibits --- */
+  .gallery {
+    margin-top: 5.5rem;
+    display: grid;
+    gap: 6rem;
+  }
+  .exhibit {
+    display: grid;
+    gap: 2.2rem;
+    align-items: center;
+  }
+  .exhibit-plate {
+    position: relative;
+    display: block;
+    text-decoration: none;
+  }
+  .plate-no {
+    position: absolute;
+    z-index: 2;
+    top: -1.4rem;
+    left: -0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 7vw, 6rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    opacity: 0.9;
+    text-shadow: 0 6px 18px -8px var(--ink);
+  }
+  .plate-art {
+    position: relative;
+    display: block;
+    aspect-ratio: 5 / 4;
+    border-radius: 46% 54% 38% 62% / 58% 42% 58% 42%;
+    overflow: hidden;
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--ink) 78%, white),
+      color-mix(in srgb, var(--ink) 42%, var(--violet))
+    );
+    box-shadow: var(--shadow-art);
+    transition:
+      border-radius 500ms ease,
+      transform 400ms ease;
+  }
+  .exhibit-plate:hover .plate-art {
+    border-radius: 60% 40% 55% 45% / 42% 58% 42% 58%;
+    transform: rotate(1.5deg) scale(1.01);
+  }
+  .plate-orb {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+  }
+  .plate-orb.a {
+    width: 62%;
+    height: 62%;
+    left: -10%;
+    top: -12%;
+    background: color-mix(in srgb, var(--tangerine) 80%, transparent);
+    opacity: 0.8;
+  }
+  .plate-orb.b {
+    width: 54%;
+    height: 54%;
+    right: -8%;
+    bottom: -14%;
+    background: color-mix(in srgb, var(--sky) 78%, transparent);
+    opacity: 0.75;
+    border-radius: 62% 38% 44% 56%;
+  }
+  .plate-orb.c {
+    width: 30%;
+    height: 30%;
+    left: 38%;
+    top: 34%;
+    background: color-mix(in srgb, var(--chartreuse) 70%, transparent);
+    opacity: 0.6;
+  }
+  .plate-script {
+    position: absolute;
+    right: 1.4rem;
+    bottom: 1rem;
+    font-size: clamp(1.8rem, 3vw, 2.8rem);
+    color: #fff;
+    opacity: 0.92;
+  }
+  .exhibit-label {
+    position: relative;
+    padding-inline-start: 1.4rem;
+    border-inline-start: 1px solid
+      color-mix(in srgb, var(--ink) 40%, var(--border));
+  }
+  .exhibit-label::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 0.4rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .label-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: var(--muted-foreground);
+  }
+  .label-dot {
+    color: var(--ink);
+  }
+  .label-title {
+    margin-top: 0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    line-height: 1.05;
+  }
+  .label-title a {
+    color: var(--foreground);
+    text-decoration: none;
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    background-position: 0 100%;
+    transition: background-size 280ms ease;
+  }
+  .label-title a:hover {
+    background-size: 100% 2px;
+  }
+  .label-desc {
+    margin-top: 1rem;
+    max-width: 34rem;
+    font-family: var(--font-editorial);
+    font-size: 1.02rem;
+    line-height: 1.8;
+    color: var(--muted-foreground);
+  }
+  .label-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.3rem;
+  }
+  .label-stack span {
+    padding: 0.2rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--border));
+    border-radius: 2px 6px 3px 5px;
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.84rem;
+    color: var(--muted-foreground);
+  }
+  .label-enter {
+    display: inline-block;
+    margin-top: 1.6rem;
+    font-family: var(--font-editorial);
+    font-style: italic;
+    color: var(--ink);
+    text-decoration: underline dotted;
+    text-underline-offset: 5px;
+  }
+
+  /* --- Gallery wall --- */
+  .wall {
+    margin-top: 8rem;
+  }
+  .wall-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 2rem;
+    gap: 1rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--border);
   }
-  .page-title {
+  .wall-head .accent-script {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    transform: rotate(-4deg);
+  }
+  .wall-grid {
+    margin-top: 2.5rem;
+    display: grid;
+    gap: 2.2rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+  .wall-item {
     position: relative;
-    margin-top: 0.6rem;
-    font-size: clamp(3.5rem, 10vw, 7rem);
+    display: flex;
+    flex-direction: column;
+    padding: 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 3px 10px 4px 8px;
+    background: color-mix(in srgb, var(--ink) 6%, var(--background));
+    text-decoration: none;
+    transition:
+      transform 240ms ease,
+      border-color 240ms ease;
   }
-  .title-script {
+  .wall-item:nth-child(2) {
+    transform: translateY(1.4rem) rotate(1deg);
+  }
+  .wall-item:nth-child(3) {
+    transform: translateY(-0.6rem) rotate(-1deg);
+  }
+  .wall-item:hover {
+    transform: translateY(-6px) rotate(0deg);
+    border-color: color-mix(in srgb, var(--ink) 55%, var(--border));
+  }
+  .wall-art {
+    position: relative;
+    display: block;
+    height: 6.5rem;
+    border-radius: 40% 60% 55% 45% / 55% 45% 60% 40%;
+    overflow: hidden;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--ink) 72%, white),
+      color-mix(in srgb, var(--ink) 35%, var(--rose))
+    );
+  }
+  .wall-shape {
     position: absolute;
-    right: 0;
-    bottom: -0.35em;
-    font-size: clamp(1.8rem, 4vw, 3rem);
-    transform: rotate(5deg);
-    white-space: nowrap;
+    width: 70%;
+    height: 70%;
+    left: 22%;
+    top: -18%;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--chartreuse) 70%, transparent);
+    mix-blend-mode: screen;
+    opacity: 0.7;
   }
-  .page-title-cn {
-    margin-top: 1.6rem;
-    font-size: clamp(1.4rem, 3vw, 2.1rem);
-    color: var(--accent);
+  .wall-no {
+    position: absolute;
+    top: 1.6rem;
+    left: 1.6rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .wall-title {
+    margin-top: 1.2rem;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    line-height: 1.15;
+    color: var(--foreground);
+  }
+  .wall-desc {
+    margin-top: 0.6rem;
+    font-family: var(--font-editorial);
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+  .wall-meta {
+    margin-top: auto;
+    padding-top: 1rem;
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--ink);
+  }
+
+  @media (min-width: 900px) {
+    .exhibit-front {
+      grid-template-columns: 1.3fr 0.7fr;
+    }
+    .exhibit {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 4rem;
+    }
+    .exhibit-flip .exhibit-plate {
+      order: 2;
+    }
+    .exhibit-flip .exhibit-label {
+      order: 1;
+      padding-inline-start: 0;
+      padding-inline-end: 1.4rem;
+      border-inline-start: none;
+      border-inline-end: 1px solid
+        color-mix(in srgb, var(--ink) 40%, var(--border));
+      text-align: right;
+    }
+    .exhibit-flip .exhibit-label::before {
+      left: auto;
+      right: -4px;
+    }
+    .exhibit-flip .label-kicker {
+      justify-content: flex-end;
+    }
+    .exhibit-flip .label-desc,
+    .exhibit-flip .label-stack {
+      margin-inline-start: auto;
+    }
+  }
+  @media (max-width: 700px) {
+    .front-aside {
+      display: none;
+    }
+    .gallery {
+      gap: 4.5rem;
+    }
   }
 </style>
